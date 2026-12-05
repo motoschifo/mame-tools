@@ -16,7 +16,6 @@ public class HttpClientReader
 {
     private static readonly HttpClient _client;
     private static int _timeoutSeconds = 30;
-
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
     static HttpClientReader()
@@ -32,148 +31,188 @@ public class HttpClientReader
         };
 
         _client.DefaultRequestHeaders.Add("User-Agent", "ArcadeDatabaseSdk.Net48/1.1");
+
+        // Register code page encoding provider once per process
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
     }
+
     public static void SetTimeout(int seconds)
     {
+        if (seconds <= 0)
+            throw new ArgumentOutOfRangeException(nameof(seconds), "Timeout must be greater than zero");
+
         _timeoutSeconds = seconds;
         _client.Timeout = TimeSpan.FromSeconds(_timeoutSeconds);
     }
 
-    public static async Task<T?> GetDataFromUrlAsync<T>(string url)
+    public static async Task<T?> GetDataFromUrlAsync<T>(string url, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(url))
+            throw new ArgumentException("URL cannot be null or whitespace", nameof(url));
+
         try
         {
-            var response = await _client.GetStringAsync(url);
-            return JsonConvert.DeserializeObject<T>(response);
+            var response = await _client.GetAsync(url, cancellationToken).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            return JsonConvert.DeserializeObject<T>(content);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (TimeoutException ex)
         {
-            throw new Exception($"Errore di timeout: {ex.Message}");
+            _logger.Error(ex, "Timeout reading data from url: {Url}", url);
+            throw new TimeoutException($"Errore di timeout: {ex.Message}", ex);
         }
         catch (Exception ex)
         {
-            throw new Exception($"Errore durante la lettura dei dati: {ex.Message}");
+            _logger.Error(ex, "Error reading data from url: {Url}", url);
+            throw new Exception($"Errore durante la lettura dei dati: {ex.Message}", ex);
         }
     }
 
-    private static async Task<ApiResponse<T>> GetService<T>(string url, Dictionary<string, string?>? parameters = null)
+    private static async Task<ApiResponse<T>> GetService<T>(
+        string url,
+        Dictionary<string, string?>? parameters = null,
+        CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(url))
+            throw new ArgumentException("URL cannot be null or whitespace", nameof(url));
+
+        string requestUrl = BuildUrl(url, parameters);
+
         try
         {
-            var query = new QueryBuilder(url);
-            if (parameters is not null && parameters.Count > 0)
-            {
-                foreach (KeyValuePair<string, string?> parameter in parameters)
-                {
-                    query.AddParameter(parameter.Key, parameter.Value);
-                }
-            }
+            HttpResponseMessage response = await _client
+                .GetAsync(requestUrl, cancellationToken)
+                .ConfigureAwait(false);
 
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-            HttpResponseMessage response = await _client.GetAsync(query.Build());
             response.EnsureSuccessStatusCode();
-            var contentType = response.Content.Headers.ContentType.ToString();
-            var responseBody = await ReadResponseContentAsync(response);
-            if (response.Content.Headers.ContentType.MediaType == "application/json")
+
+            var mediaType = response.Content.Headers.ContentType?.MediaType;
+            var contentType = response.Content.Headers.ContentType?.ToString() ?? "unknown";
+            var responseBody = await ReadResponseContentAsync(response).ConfigureAwait(false);
+
+            if (string.Equals(mediaType, "application/json", StringComparison.OrdinalIgnoreCase))
             {
                 if (string.IsNullOrEmpty(responseBody))
                     throw new Exception("Missing response");
+
                 try
                 {
-                    // Deserializza la risposta se Json
-                    var result = JsonConvert.DeserializeObject<ApiResponse<T>>(responseBody)!;
+                    var result = JsonConvert.DeserializeObject<ApiResponse<T>>(responseBody)
+                        ?? throw new Exception("Failed to deserialize API response");
                     if (result.Status != ApiResponse.ResponseStatus.Success)
                         throw new Exception(result.Message);
-                    result.Data ??= [];
                     return result;
                 }
                 catch (JsonException ex)
                 {
-                    throw new Exception($"Invalid Json result: {ex.Message}");
+                    throw new Exception($"Invalid Json result: {ex.Message}", ex);
                 }
             }
+
             throw new Exception($"Invalid content type: {contentType}");
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (TimeoutException ex)
         {
-            _logger.Error(ex, $"Connection timeout, url: {url}");
-            throw new Exception($"Connection timeout: {ex.Message}");
+            _logger.Error(ex, "Connection timeout, url: {Url}", requestUrl);
+            throw new Exception($"Connection timeout: {ex.Message}", ex);
         }
         catch (Exception ex)
         {
-            _logger.Error(ex, $"Error reading data from website, url: {url}");
-            throw new Exception($"Error reading data from website: {ex.Message}");
+            _logger.Error(ex, "Error reading data from website, url: {Url}", requestUrl);
+            throw new Exception($"Error reading data from website: {ex.Message}", ex);
         }
     }
 
     private static async Task<string> ReadResponseContentAsync(HttpResponseMessage response)
     {
-        // Usa StreamReader per forzare l'uso di UTF-8
-        using Stream stream = await response.Content.ReadAsStreamAsync();
-        using var reader = new StreamReader(stream, Encoding.UTF8); // UTF-8 senza virgolette
-        return await reader.ReadToEndAsync();
+        using Stream stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+        using var reader = new StreamReader(stream, Encoding.UTF8);
+        return await reader.ReadToEndAsync().ConfigureAwait(false);
     }
 
-    //private static async Task<string> ReadResponseContentAsync(HttpResponseMessage response)
-    //{
-    //    // Usa StreamReader per forzare l'uso di UTF-8
-    //    using (var stream = await response.Content.ReadAsStreamAsync())
-    //    using (var reader = new StreamReader(stream, Encoding.UTF8))
-    //    {
-    //        return await reader.ReadToEndAsync();
-    //    }
-    //}
-
-    public static async Task<Stream> GetFile(string url, Dictionary<string, string?>? parameters = null, CancellationToken cancellationToken = default)
+    public static Task<Stream> GetFileAsync(
+        string url,
+        CancellationToken cancellationToken = default)
     {
+        return GetFileAsync(url, parameters: null, cancellationToken);
+    }
+
+    public static async Task<Stream> GetFileAsync(
+        string url,
+        Dictionary<string, string?>? parameters = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            throw new ArgumentException("URL cannot be null or whitespace", nameof(url));
+
+        string requestUrl = BuildUrl(url, parameters);
+
         try
         {
-            var query = new QueryBuilder(url);
-            if (parameters is not null && parameters.Count > 0)
-            {
-                foreach (KeyValuePair<string, string?> parameter in parameters)
-                {
-                    query.AddParameter(parameter.Key, parameter.Value);
-                }
-            }
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-            HttpResponseMessage response = await _client.GetAsync(query.Build(), cancellationToken);
+            var response = await _client
+                .GetAsync(requestUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+                .ConfigureAwait(false);
+
             response.EnsureSuccessStatusCode();
-            //var contentType = response.Content.Headers.ContentType.ToString();
-            return await response.Content.ReadAsStreamAsync();
+            return await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (TimeoutException ex)
         {
-            if (cancellationToken.IsCancellationRequested)
-            {
-                throw new Exception("The request was canceled.", ex);
-            }
-            throw new Exception("Timeout: The request timed out.", ex);
+            throw new TimeoutException("The request timed out while reading data", ex);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new HttpRequestException($"Error requesting '{requestUrl}': {ex.Message}", ex);
         }
         catch (Exception ex)
         {
-            throw new Exception($"Error reading data from website: {ex.Message}");
+            throw new Exception($"Error reading data from '{requestUrl}': {ex.Message}", ex);
         }
     }
 
-
-    public static async Task<ApiResponse<T>> GetBaseService<T>(string operation, Dictionary<string, string?>? parameters = null)
+    private static string BuildUrl(string url, Dictionary<string, string?>? parameters)
     {
-        return await GetService<T>($"{Constants.BaseApiUrl}/{operation}", parameters);
+        var query = new QueryBuilder(url);
+        if (parameters is not null && parameters.Count > 0)
+        {
+            foreach (var parameter in parameters)
+            {
+                query.AddParameter(parameter.Key, parameter.Value);
+            }
+        }
+        return query.Build();
     }
 
-    public static async Task<ApiResponse<T>> GetMameService<T>(string operation, Dictionary<string, string?>? parameters = null)
+    public static Task<ApiResponse<T>> GetBaseService<T>(string operation, Dictionary<string, string?>? parameters = null)
     {
-        return await GetService<T>($"{Constants.MameApiUrl}/{operation}", parameters);
+        return GetService<T>($"{Constants.ApiUrl}/{operation}", parameters);
     }
 
-    public static async Task<ApiResponse<T>> GetClassificationsService<T>(string operation, Dictionary<string, string?>? parameters = null)
+    public static Task<ApiResponse<T>> GetMameService<T>(string operation, Dictionary<string, string?>? parameters = null)
     {
-        return await GetService<T>($"{Constants.ClassificationsApiUrl}/{operation}", parameters);
+        return GetService<T>($"{Constants.MameApiUrl}/{operation}", parameters);
     }
 
-    public static async Task<ApiResponse<T>> GetEmulatorsService<T>(string operation, Dictionary<string, string?>? parameters = null)
+    public static Task<ApiResponse<T>> GetClassificationsService<T>(string operation, Dictionary<string, string?>? parameters = null)
     {
-        return await GetService<T>($"{Constants.EmulatorsApiUrl}/{operation}", parameters);
+        return GetService<T>($"{Constants.ClassificationsApiUrl}/{operation}", parameters);
+    }
+
+    public static Task<ApiResponse<T>> GetEmulatorsService<T>(string operation, Dictionary<string, string?>? parameters = null)
+    {
+        return GetService<T>($"{Constants.SystemsApiUrl}/{operation}", parameters);
     }
 }

@@ -50,6 +50,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Common\ApiResponse.cs" />
+    <Compile Include="Common\MameMachineEntityTypeExtensions.cs" />
+    <Compile Include="Common\MameMachineEntityType.cs" />
     <Compile Include="Services\Emulators\EmulatorType.cs" />
     <Compile Include="Services\Classifications\ClassificationType.cs" />
     <Compile Include="Common\LanguageKind.cs" />
@@ -68,6 +70,7 @@
     <Compile Include="Services\EmulatorsService.cs" />
     <Compile Include="Services\Classifications\ClassificationsApiResult.cs" />
     <Compile Include="Services\Emulators\EmulatorsApiResult.cs" />
+    <Compile Include="Services\MameMachinesService.cs" />
     <Compile Include="Services\Mame\CategoriesApiResult.cs" />
     <Compile Include="Services\DownloadService.cs" />
     <Compile Include="Services\BaseService.cs" />

@@ -74,7 +74,7 @@ public static class FileFactory
             //if (!File.Exists(folder + @"\mame.exe"))
             //    throw new Exception("Scaricare il file MAME.EXE corrispondente alla versione in uso.\n" +
             //        "http://www.mamedev.org/release.html oppure\n" + 
-            //        "http://www.mamedev.org/oldrel.html.");
+            //        "http://www.mamedev.org/oldrel.html");
             proc.StartInfo.FileName = executableFilePath;
             proc.StartInfo.Arguments = "-listsoftware";
             if (!string.IsNullOrEmpty(hashPath) && Directory.Exists(hashPath))

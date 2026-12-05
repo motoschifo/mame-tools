@@ -12,10 +12,10 @@ public class QueryBuilder(string baseUrl)
     public QueryBuilder AddParameter(string key, string? value)
     {
         if (value is null)
-            return this;    // I valori nulli non vengono aggiunti
+            return this;
         if (string.IsNullOrEmpty(key))
             throw new ArgumentException("Missing paramete key");
-        _parameters[key] = HttpUtility.UrlEncode(value); // Codifica il valore
+        _parameters[key] = HttpUtility.UrlEncode(value);
         return this;
     }
 

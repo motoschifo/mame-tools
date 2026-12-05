@@ -6,6 +6,7 @@ using ArcadeDatabaseSdk.Net48.Services.Mame;
 using static ArcadeDatabaseSdk.Net48.Common.ApiResponse;
 
 namespace ArcadeDatabaseSdk.Net48.Services;
+
 public static class MameService
 {
     public static async Task<ApiResponse<string>> Releases()
@@ -21,5 +22,5 @@ public static class MameService
         return await HttpClientReader.GetMameService<CategoriesApiResult>("categories", parameters);
     }
 
-    public static string GetRomsetUrl(string romset) => $"{Constants.LegacyApiUrl}/?mame={romset}";
+    public static string GetRomsetUrl(string romset) => $"{Constants.HomePage}/?mame={romset}";
 }

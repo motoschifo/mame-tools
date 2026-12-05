@@ -1,0 +1,38 @@
+﻿#nullable enable
+namespace ArcadeDatabaseSdk.Net48.Common;
+
+public enum MameMachineEntityType
+{
+    IconImage,
+    ArtworkImage,
+    ArtworkPreviewImage,
+    BezelImage,
+    BossImage,
+    CabinetImage,
+    CpanelImage,
+    FlyerImage,
+    IngameImage,
+    IngamePreviewImage,
+    HowtoImage,
+    LogoImage,
+    MarqueeImage,
+    PcbImage,
+    BoxImage,
+    ScoreImage,
+    SelectImage,
+    DecalImage,
+    TitleImage,
+    TitlePreviewImage,
+    VersusImage,
+    GameoverImage,
+    EndImage,
+    CoverImage,
+    WarningImage,
+    ManualImage,
+    ManualPreviewImage,
+    GuideImage,
+    GuidePreviewImage,
+    Video,
+    VideoHd,
+    Xml,
+}

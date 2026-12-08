@@ -49,4 +49,18 @@ public static class MameMachineEntityTypeExtensions
             return code;
         throw new ArgumentOutOfRangeException(nameof(type), type, "Unknown entity type");
     }
+
+    public static bool TryParseCode(string code, out MameMachineEntityType type)
+    {
+        foreach (var item in _entityCodes)
+        {
+            if (string.Equals(item.Value, code, StringComparison.Ordinal))
+            {
+                type = item.Key;
+                return true;
+            }
+        }
+        type = default;
+        return false;
+    }
 }

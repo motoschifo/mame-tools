@@ -9,6 +9,7 @@ public class Constants
 
     // API
     public const string MameApiUrl = $"{ApiUrl}/mame";
+    public const string MameMachinesApiUrl = $"{ApiUrl}/mame/machines";
     public const string ClassificationsApiUrl = $"{ApiUrl}/classifications";
     public const string SystemsApiUrl = $"{ApiUrl}/emulators";
 

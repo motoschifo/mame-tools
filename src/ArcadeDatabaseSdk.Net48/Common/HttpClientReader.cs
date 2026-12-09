@@ -162,7 +162,8 @@ public class HttpClientReader
                 .GetAsync(requestUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
                 .ConfigureAwait(false);
 
-            response.EnsureSuccessStatusCode();
+            if (!response.IsSuccessStatusCode)
+                throw new HttpStatusException(response.StatusCode, $"HTTP {(int)response.StatusCode} {response.StatusCode}");
             return await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -216,3 +217,4 @@ public class HttpClientReader
         return GetService<T>($"{Constants.SystemsApiUrl}/{operation}", parameters);
     }
 }
+

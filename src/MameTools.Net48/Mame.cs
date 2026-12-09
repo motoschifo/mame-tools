@@ -490,7 +490,7 @@ public class Mame
         var ret = new MameConfiguration(executableFilePath);
         if (string.IsNullOrEmpty(executableFilePath) || !File.Exists(executableFilePath))
             throw new Exception(string.Format(Strings.FileNotFound, executableFilePath));
-        FileInfo fi = new(executableFilePath);
+        var fi = new FileInfo(executableFilePath);
         using var proc = new Process();
         proc.StartInfo.WorkingDirectory = fi.Directory.FullName;
         proc.StartInfo.UseShellExecute = false;

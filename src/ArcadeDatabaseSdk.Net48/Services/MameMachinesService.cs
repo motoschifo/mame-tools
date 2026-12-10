@@ -40,7 +40,7 @@ public static class MameMachinesService
 
         var content = await HttpClientReader.GetFileAsync(url, cancellationToken: cancellationToken);
 
-        var result = new Dictionary<MameMachineEntityType, string>();
+        var result = new Dictionary<MameMachineEntityType, MediaFileInfo>();
         using var reader = new StreamReader(content);
         string? line;
 
@@ -49,37 +49,61 @@ public static class MameMachinesService
             if (string.IsNullOrWhiteSpace(line))
                 continue;
 
-            // SHA1 + double spaces + entity/romset.ext
-            var separator = line.IndexOf("  ", StringComparison.Ordinal);
-            if (separator != 40)
+            // Server format: SHA1  yyyy-MM-ddTHH:mm:ssZ  entity  romset  extension
+            // Double space separates each column
+            var firstSep = line.IndexOf("  ", StringComparison.Ordinal);
+            if (firstSep != 40)
                 continue;   // Invalid files catalog line
 
             var sha1 = line.Substring(0, 40);
-            var file = line.Substring(separator + 2);
-
             if (!_sha1Regex.IsMatch(sha1))
                 continue;   // Invalid SHA1
 
-            // Entity and name
-            var slash = file.IndexOf('/');
-            if (slash <= 0 || slash != file.LastIndexOf('/'))
-                continue;   // Invalid media path");
+            var rest = line.Substring(firstSep + 2);
 
-            var entityCode = file.Substring(0, slash);
-            var filename = file.Substring(slash + 1);
+            // Second double space separates date from entity
+            var secondSep = rest.IndexOf("  ", StringComparison.Ordinal);
+            if (secondSep < 0)
+                continue;   // Missing date separator
 
-            // Verify romset name
-            if (!filename.StartsWith(romset + ".", StringComparison.OrdinalIgnoreCase))
-                continue;   // Invalid media filename
+            var dateStr = rest.Substring(0, secondSep);
+            var rest2 = rest.Substring(secondSep + 2);
 
-            // Ricerca il tipo tramite GetCode()
-            if (!MameMachineEntityTypeExtensions.TryParseCode(entityCode, out var entityType))
+            // Third double space separates entity from romset
+            var thirdSep = rest2.IndexOf("  ", StringComparison.Ordinal);
+            if (thirdSep < 0)
+                continue;   // Missing entity separator
+
+            var entity = rest2.Substring(0, thirdSep);
+            var rest3 = rest2.Substring(thirdSep + 2);
+
+            // Fourth double space separates romset from extension
+            var fourthSep = rest3.IndexOf("  ", StringComparison.Ordinal);
+            if (fourthSep < 0)
+                continue;   // Missing romset separator
+
+            var romsetName = rest3.Substring(0, fourthSep);
+            var extension = rest3.Substring(fourthSep + 2);
+
+            DateTime? date = null;
+            if (!string.IsNullOrWhiteSpace(dateStr) && DateTime.TryParse(dateStr, out var dt))
+                date = dt;
+
+            // Resolve media type via GetCode()
+            if (!MameMachineEntityTypeExtensions.TryParseCode(entity, out var entityType))
                 continue;   // Missing media type
 
             if (result.ContainsKey(entityType))
                 continue;   // Duplicate media entity
 
-            result.Add(entityType, sha1);
+            result.Add(entityType, new MediaFileInfo
+            {
+                Sha1 = sha1,
+                Date = date,
+                Entity = entity,
+                Romset = romsetName,
+                Extension = extension
+            });
         }
         return new FilesApiResult()
         {

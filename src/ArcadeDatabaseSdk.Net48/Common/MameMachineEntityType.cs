@@ -6,7 +6,6 @@ public enum MameMachineEntityType
     IconImage,
     ArtworkImage,
     ArtworkPreviewImage,
-    BezelImage,
     BossImage,
     CabinetImage,
     CpanelImage,

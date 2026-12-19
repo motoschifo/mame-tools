@@ -12,7 +12,6 @@ public static class MameMachineEntityTypeExtensions
             { MameMachineEntityType.IconImage, "icon" },
             { MameMachineEntityType.ArtworkImage, "artwork" },
             { MameMachineEntityType.ArtworkPreviewImage, "artwork-preview" },
-            { MameMachineEntityType.BezelImage, "bezel" },
             { MameMachineEntityType.BossImage, "boss" },
             { MameMachineEntityType.CabinetImage, "cabinet" },
             { MameMachineEntityType.CpanelImage, "cpanel" },

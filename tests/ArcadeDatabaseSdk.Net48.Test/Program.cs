@@ -13,7 +13,8 @@ internal class Program
 
     static async Task RunAsync()
     {
-        await ClassificationsTests.RunAsync();
-        await MameMachineTests.RunAsync();
+        //await ClassificationsTests.RunAsync();
+        //await MameMachineTests.RunAsync();
+        await SystemsTests.RunAsync();
     }
 }

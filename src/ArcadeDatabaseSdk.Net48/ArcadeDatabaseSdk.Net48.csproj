@@ -54,6 +54,7 @@
     <Compile Include="Common\MameMachineEntityTypeExtensions.cs" />
     <Compile Include="Common\MameMachineEntityType.cs" />
     <Compile Include="Helpers\MameMachineHelper.cs" />
+    <Compile Include="Services\SystemsService.cs" />
     <Compile Include="Services\Emulators\EmulatorType.cs" />
     <Compile Include="Services\Classifications\ClassificationType.cs" />
     <Compile Include="Common\LanguageKind.cs" />
@@ -78,6 +79,8 @@
     <Compile Include="Services\ClassificationsService.cs" />
     <Compile Include="Services\MameService.cs" />
     <Compile Include="Extensions\StringExtension.cs" />
+    <Compile Include="Services\Systems\SystemsApiResult.cs" />
+    <Compile Include="Services\Systems\SystemType.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="app.config" />

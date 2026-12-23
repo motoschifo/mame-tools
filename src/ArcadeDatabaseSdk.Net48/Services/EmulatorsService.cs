@@ -1,4 +1,5 @@
 ﻿#nullable enable
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using ArcadeDatabaseSdk.Net48.Common;
@@ -7,6 +8,8 @@ using static ArcadeDatabaseSdk.Net48.Common.ApiResponse;
 using static ArcadeDatabaseSdk.Net48.Services.Emulators.EmulatorsApiResult;
 
 namespace ArcadeDatabaseSdk.Net48.Services;
+
+[Obsolete("Replaced by SystemsService")]
 public static class EmulatorsService
 {
     public static async Task<ApiResponse<EmulatorsApiResult>> Get(EmulatorType emulatorType, LanguageKind? language = null)
@@ -16,7 +19,7 @@ public static class EmulatorsService
         {
             parameters.Add("language", language.ToString().ToLower());
         }
-        
+
         return await HttpClientReader.GetEmulatorsService<EmulatorsApiResult>(emulatorType.ToString().ToLower(), parameters);
     }
 }

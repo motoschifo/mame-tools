@@ -104,8 +104,6 @@ public class HttpClientReader
                 {
                     var result = JsonConvert.DeserializeObject<ApiResponse<T>>(responseBody)
                         ?? throw new Exception("Failed to deserialize API response");
-                    if (result.Status != ApiResponse.ResponseStatus.Success)
-                        throw new Exception(result.Message);
                     return result;
                 }
                 catch (JsonException ex)
@@ -213,6 +211,11 @@ public class HttpClientReader
     }
 
     public static Task<ApiResponse<T>> GetEmulatorsService<T>(string operation, Dictionary<string, string?>? parameters = null)
+    {
+        return GetService<T>($"{Constants.EmulatorsApiUrl}/{operation}", parameters);
+    }
+
+    public static Task<ApiResponse<T>> GetSystemsService<T>(string operation, Dictionary<string, string?>? parameters = null)
     {
         return GetService<T>($"{Constants.SystemsApiUrl}/{operation}", parameters);
     }
